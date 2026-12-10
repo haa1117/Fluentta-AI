@@ -105,6 +105,11 @@ class _AdMostSlotState extends State<_AdMostSlot> {
   /// A mount decision is in progress.
   bool _deciding = false;
 
+  /// Banner only: the unit's size. A zone with adaptive banners on fills with
+  /// a screen-wide ad that is larger than the standard 320×50.
+  static const _standardSize = Size(AdBannerWidget._width, AdBannerWidget._height);
+  Size _bannerSize = _standardSize;
+
   /// The view was built in the last build.
   bool _hostLive = false;
 
@@ -187,7 +192,13 @@ class _AdMostSlotState extends State<_AdMostSlot> {
   }
 
   void _onEvent(AdmostAdEvent event, Map<String, dynamic> args) {
-    if (!mounted || _isLoaded) return; // auto-refreshes don't count
+    if (!mounted) return;
+    if (event == AdmostAdEvent.loaded && !widget.isNative) {
+      final size = _sizeFrom(args);
+      // An auto-refresh may bring an ad of another size.
+      if (size != _bannerSize) setState(() => _bannerSize = size);
+    }
+    if (_isLoaded) return; // auto-refreshes don't count
     switch (event) {
       case AdmostAdEvent.loaded:
         AdRequestThrottle.recordSuccess(_zoneId);
@@ -211,6 +222,14 @@ class _AdMostSlotState extends State<_AdMostSlot> {
     }
   }
 
+  static Size _sizeFrom(Map<String, dynamic> args) {
+    double side(String key) => (args[key] as num?)?.toDouble() ?? 0;
+    return Size(
+      math.max(side('width'), _standardSize.width),
+      math.max(side('height'), _standardSize.height),
+    );
+  }
+
   /// A view that goes away (failure, premium, offline, placement off) takes
   /// its generation with it; an unused turn is given back.
   void _settleHost(bool mountHost) {
@@ -222,6 +241,7 @@ class _AdMostSlotState extends State<_AdMostSlot> {
       _hostLive = false;
       _generation++;
       _isLoaded = false;
+      _bannerSize = _standardSize;
     }
     _mayMount = false;
   }
@@ -252,6 +272,32 @@ class _AdMostSlotState extends State<_AdMostSlot> {
 
     if (!visible) return const SizedBox.shrink();
 
+    if (!widget.isNative) {
+      // The whole ad is always visible: shown at its own size, or scaled down
+      // when the slot is narrower. The tree stays the same shape throughout,
+      // so a new size never recreates the ad view.
+      return SizedBox(
+        width: double.infinity,
+        height: _isLoaded ? null : widget.shimmerHeight,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: _bannerSize.width),
+            child: AspectRatio(
+              aspectRatio: _bannerSize.aspectRatio,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (mountHost) _buildHost(),
+                  if (!_isLoaded) const BannerAdShimmer(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return SizedBox(
       width: double.infinity,
       height: _isLoaded ? widget.height : widget.shimmerHeight,
@@ -259,10 +305,7 @@ class _AdMostSlotState extends State<_AdMostSlot> {
         fit: StackFit.expand,
         children: [
           if (mountHost) _buildHost(),
-          if (!_isLoaded)
-            widget.isNative
-                ? NativeAdShimmer(height: widget.shimmerHeight)
-                : const BannerAdShimmer(),
+          if (!_isLoaded) NativeAdShimmer(height: widget.shimmerHeight),
         ],
       ),
     );
@@ -278,14 +321,12 @@ class _AdMostSlotState extends State<_AdMostSlot> {
         listener: _onEvent,
       );
     }
-    // Always the full 320×50 unit, even in a slot a few px narrower.
-    return OverflowBox(
+    return FittedBox(
       key: key,
-      minWidth: AdBannerWidget._width,
-      maxWidth: AdBannerWidget._width,
-      minHeight: AdBannerWidget._height,
-      maxHeight: AdBannerWidget._height,
-      child: AdMostBannerHost(zoneId: _zoneId, tag: _tag, listener: _onEvent),
+      child: SizedBox.fromSize(
+        size: _bannerSize,
+        child: AdMostBannerHost(zoneId: _zoneId, tag: _tag, listener: _onEvent),
+      ),
     );
   }
 }

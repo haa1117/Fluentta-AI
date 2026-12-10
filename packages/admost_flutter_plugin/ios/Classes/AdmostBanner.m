@@ -113,6 +113,16 @@
     return CGSizeMake(0, 0);
 }
 
+// FORK: the filled ad's real size in points. A zone with adaptive banners on
+// fills with a screen-wide ad, larger than the 320x50 that was asked for.
+- (NSDictionary *)withAdSize:(NSDictionary *)args {
+    CGSize size = _banner.bannerView.bounds.size;
+    NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:args ?: @{}];
+    result[@"width"] = @(size.width);
+    result[@"height"] = @(size.height);
+    return result;
+}
+
 - (void)setBannerDelegate {
     _banner.delegate = self;
 
@@ -127,7 +137,7 @@
         if (_banner.bannerView != nil) {
             [_bannerContainer addSubview:_banner.bannerView];
         }
-        [_channel invokeMethod:@"loaded" arguments:adopted.loadedArgs];
+        [_channel invokeMethod:@"loaded" arguments:[self withAdSize:adopted.loadedArgs]];
     } else if (adopted.isFailed) {
         [_channel invokeMethod:@"failedToLoad" arguments:adopted.failedArgs];
     }
@@ -145,10 +155,10 @@
 
 - (void)didReceiveBanner:(AMRBanner *)banner {
     [_bannerContainer addSubview:banner.bannerView];
-    [_channel invokeMethod:@"loaded" arguments:@{
+    [_channel invokeMethod:@"loaded" arguments:[self withAdSize:@{
         @"network": banner.networkName ,
         @"ecpm": banner.ecpm
-    }];
+    }]];
 }
 
 - (void)didFailToReceiveBanner:(AMRBanner *)banner error:(AMRError *)error {

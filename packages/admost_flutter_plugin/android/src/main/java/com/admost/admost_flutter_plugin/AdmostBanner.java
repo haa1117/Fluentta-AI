@@ -124,6 +124,15 @@ public class AdmostBanner implements PlatformView, MethodChannel.MethodCallHandl
         }
     }
 
+    // FORK: the filled ad's real size in dp. A zone with adaptive banners on
+    // fills with a screen-wide ad, larger than the 320x50 that was asked for.
+    private void putAdSize(HashMap<String, Object> arguments) {
+        admost.sdk.model.AdMostAdSize size = adView.getAdSize();
+        if (size == null) return;
+        arguments.put("width", size.getWidth());
+        arguments.put("height", size.getHeight());
+    }
+
     private int getSize(HashMap size) {
         String name = (String) size.get("name");
         if (name.equals("BANNER")) {
@@ -144,6 +153,7 @@ public class AdmostBanner implements PlatformView, MethodChannel.MethodCallHandl
                     HashMap<String,Object> arguments = new HashMap<>();
                     arguments.put("network", s);
                     arguments.put("ecpm", i);
+                    putAdSize(arguments);
                     // Upstream passed null here, so a freshly loaded banner
                     // reported no network/ecpm to Dart while an adopted
                     // (preloaded) one did — iOS always sends both.
@@ -193,6 +203,7 @@ public class AdmostBanner implements PlatformView, MethodChannel.MethodCallHandl
                     HashMap<String, Object> arguments = new HashMap<>();
                     arguments.put("network", replay.network);
                     arguments.put("ecpm", replay.ecpm);
+                    putAdSize(arguments);
                     channel.invokeMethod(AdmostAdEvents.loaded, arguments);
                 } else if (replay.isFailed) {
                     HashMap<String, Object> arguments = new HashMap<>();
