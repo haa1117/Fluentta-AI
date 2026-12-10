@@ -2,7 +2,7 @@
 enum AdPlacement {
   onboardingNative('onboarding_native'),
   languageNative('language_native'),
-  splashInterstitial('splash_interstitial'),
+  appOpenStartup('app_open_startup'),
   exitInterstitial('exit_interstitial'),
   homeBanner('home_banner'),
   learnBanner('learn_banner'),
@@ -30,8 +30,9 @@ enum AdPlacement {
       this == AdPlacement.languageNative ||
       this == AdPlacement.lessonNative;
 
+  bool get isAppOpen => this == AdPlacement.appOpenStartup;
+
   bool get isInterstitial =>
-      this == AdPlacement.splashInterstitial ||
       this == AdPlacement.lessonInterstitial ||
       this == AdPlacement.exitInterstitial;
 

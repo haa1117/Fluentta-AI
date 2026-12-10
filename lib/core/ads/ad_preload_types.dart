@@ -16,7 +16,10 @@ enum PreloadFormat {
   oldNative,
 
   /// The rewarded zone.
-  rewarded;
+  rewarded,
+
+  /// The startup app-open ad. Loaded on demand on the splash; never preloaded.
+  appOpen;
 
   /// Whether a new ad is requested right after one of this format is used.
   /// The old native is a one-off first-run ad, so it isn't re-armed.

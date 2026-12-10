@@ -16,7 +16,7 @@ typedef _NativeAd = ({
   void Function(String tag) show,
 });
 
-/// One AdMost full-screen zone (interstitial or rewarded): loading, retrying
+/// One AdMost full-screen zone (interstitial, app-open or rewarded): loading, retrying
 /// and showing. A single long-lived ad object is re-`load()`ed after each
 /// use, because its hash code is the id the native side keys on.
 class FullScreenAdSlot {
@@ -113,8 +113,9 @@ class FullScreenAdSlot {
   }
 
   /// Waits until an ad is loaded, requesting one if needed. A request already
-  /// on its way is waited on, never doubled.
-  Future<bool> ensureLoaded(Duration timeout) async {
+  /// on its way is waited on, never doubled. Without [retry] a failed load
+  /// ends the wait at once.
+  Future<bool> ensureLoaded(Duration timeout, {bool retry = true}) async {
     if (await _checkLoaded()) return true;
     // Offline no request can go out: don't keep the user waiting.
     if (!AdNetworkStatus.isOnline) return false;
@@ -123,6 +124,7 @@ class FullScreenAdSlot {
     var retries = 0;
     while (DateTime.now().isBefore(deadline)) {
       if (await _checkLoaded()) return true;
+      if (!retry && !_loadInFlight) return _checkLoaded();
       if (retries < _maxOnDemandRetries &&
           !_loadInFlight &&
           _startOnDemand()) {
@@ -147,7 +149,7 @@ class FullScreenAdSlot {
     _onEarned = onEarned;
     _onDismissed = onDismissed;
 
-    await _untilForeground();
+    await untilForeground();
     if (await _ad.isLoaded() != true) {
       _loaded = false;
       _complete(false);
@@ -171,7 +173,7 @@ class FullScreenAdSlot {
 
   /// An ad that loaded while the user was away is shown when they're back —
   /// showing it in the background fails and loses it.
-  static Future<void> _untilForeground() async {
+  static Future<void> untilForeground() async {
     if (_inForeground) return;
     final back = Completer<void>();
     final listener = AppLifecycleListener(

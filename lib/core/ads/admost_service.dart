@@ -56,9 +56,20 @@ class AdMostService extends ChangeNotifier {
 
   static const _initTimeout = Duration(seconds: 12);
 
+  /// The whole startup ad sequence (consent, SDK start, ad load) must finish
+  /// within this; the splash never waits longer.
+  static const startupBudget = Duration(seconds: 20);
+
+  /// Longest wait for the startup app-open ad itself.
+  static const _appOpenLoadTimeout = Duration(seconds: 12);
+
   final _interstitial = FullScreenAdSlot(
     format: PreloadFormat.interstitial,
     zoneId: AdMostConfig.interstitialZoneId,
+  );
+  final _appOpen = FullScreenAdSlot(
+    format: PreloadFormat.appOpen,
+    zoneId: AdMostConfig.appOpenZoneId,
   );
   final _rewarded = FullScreenAdSlot(
     format: PreloadFormat.rewarded,
@@ -196,6 +207,7 @@ class AdMostService extends ChangeNotifier {
           Duration(seconds: _initRetrySeconds[i]),
           _retryStart,
         );
+        notifyListeners();
         return;
       }
       await _onSdkReady();
@@ -375,7 +387,10 @@ class AdMostService extends ChangeNotifier {
 
   void recordImpression(AdPlacement placement) {
     _lastShownAt[placement] = DateTime.now();
-    if (placement.isInterstitial || placement.isRewarded) {
+    // The app-open ad shares the interstitials' cooldown.
+    if (placement.isInterstitial ||
+        placement.isRewarded ||
+        placement.isAppOpen) {
       _lastFullscreenShownAt = DateTime.now();
     }
   }
@@ -403,19 +418,73 @@ class AdMostService extends ChangeNotifier {
     );
   }
 
-  /// Starts loading an interstitial if ads are allowed for this placement.
-  void preloadInterstitial(AdPlacement placement) {
-    if (!shouldDisplay(placement)) return;
-    unawaited(_interstitial.startPreload());
+  /// Whether the splash should try the app-open ad. True while the remote
+  /// config is still unknown.
+  bool get mayShowAppOpen {
+    if (kIsWeb || !AdMostConfig.isConfigured || _consentDenied) return false;
+    if (AdMostConfig.appOpenZoneId.isEmpty) return false;
+    if (!_configKnown) return !_isPremiumUser;
+    return _isAllowed(AdPlacement.appOpenStartup);
   }
 
-  /// Waits until interstitial is cached or [timeout] elapses.
-  Future<bool> waitForInterstitial(
-    AdPlacement placement, {
-    Duration timeout = adLoadTimeout,
+  /// Waits until ads can be requested; `false` as soon as that is ruled out.
+  Future<bool> _untilReadyForAppOpen(Duration timeout) async {
+    bool? verdict() {
+      if (!mayShowAppOpen) return false;
+      if (_initialized) return true;
+      return _initFailures > 0 ? false : null;
+    }
+
+    final done = Completer<bool>();
+    void check() {
+      final result = verdict();
+      if (result != null && !done.isCompleted) done.complete(result);
+    }
+
+    addListener(check);
+    check();
+    try {
+      return await done.future.timeout(timeout, onTimeout: () => false);
+    } finally {
+      removeListener(check);
+    }
+  }
+
+  /// Shows the startup app-open ad on the splash, loading it on demand.
+  /// Resolves once it has closed, or with `false` when there is none to show.
+  ///
+  /// [readyToShow] runs once the ad is loaded, so the splash can finish its
+  /// own work; [onBeforeShow] fires right before the ad covers the screen. An
+  /// ad that loaded while the app was away is shown when the user is back.
+  Future<bool> showStartupAppOpen({
+    required Future<void> Function() readyToShow,
+    required VoidCallback onBeforeShow,
   }) async {
+    const placement = AdPlacement.appOpenStartup;
+    final deadline = DateTime.now().add(startupBudget);
+    Duration remaining() => deadline.difference(DateTime.now());
+
+    if (!await _untilReadyForAppOpen(remaining())) return false;
     if (!shouldDisplay(placement)) return false;
-    return _interstitial.ensureLoaded(timeout);
+
+    final left = remaining();
+    if (left < const Duration(seconds: 1)) return false;
+    final loaded = await _appOpen.ensureLoaded(
+      left < _appOpenLoadTimeout ? left : _appOpenLoadTimeout,
+      retry: false,
+    );
+    if (!loaded) return false;
+
+    await readyToShow();
+    await FullScreenAdSlot.untilForeground();
+    // The account sync may have just revealed a premium user.
+    if (!shouldDisplay(placement)) return false;
+
+    onBeforeShow();
+    return _appOpen.show(
+      placement.firestoreKey,
+      onDismissed: () => recordImpression(placement),
+    );
   }
 
   /// PRD 4.4 / 8.2 — show an interstitial after every 3rd lesson completion
@@ -477,6 +546,7 @@ class AdMostService extends ChangeNotifier {
       PreloadFormat.banner => _config.bannerPreloading,
       PreloadFormat.interstitial => _config.interstitialPreloading,
       PreloadFormat.rewarded => _config.rewardedPreloading,
+      PreloadFormat.appOpen => false,
     };
     if (!switchedOn) return false;
     return AdPlacement.values.any((placement) {
@@ -485,6 +555,7 @@ class AdMostService extends ChangeNotifier {
         PreloadFormat.banner => placement.isBanner,
         PreloadFormat.interstitial => placement.isInterstitial,
         PreloadFormat.rewarded => placement.isRewarded,
+        PreloadFormat.appOpen => placement.isAppOpen,
       };
       return matches && _config.settingsFor(placement).enabled;
     });

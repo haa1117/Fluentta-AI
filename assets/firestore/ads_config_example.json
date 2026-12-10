@@ -12,7 +12,7 @@
       "showRate": 1,
       "minIntervalSeconds": 0
     },
-    "splash_interstitial": {
+    "app_open_startup": {
       "enabled": true,
       "showRate": 1,
       "minIntervalSeconds": 0

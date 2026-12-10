@@ -71,7 +71,7 @@ class AdsRemoteConfig {
         for (final placement in AdPlacement.values)
           placement: AdPlacementSettings(
             enabled: placement == AdPlacement.onboardingNative ||
-                placement == AdPlacement.splashInterstitial ||
+                placement == AdPlacement.appOpenStartup ||
                 placement == AdPlacement.lessonInterstitial ||
                 placement == AdPlacement.exitInterstitial ||
                 placement == AdPlacement.rewardedXpBoost ||
