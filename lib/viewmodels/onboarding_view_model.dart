@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/ads/ad_preload_types.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
 import 'package:fluentta_ai/core/analytics/analytics_service.dart';
@@ -91,6 +92,7 @@ class OnboardingViewModel extends ChangeNotifier {
 
   void onPageChanged(int index) {
     _currentPage = index;
+    AdPreloadSignals.onboardingSlideReached(index);
     notifyListeners();
   }
 

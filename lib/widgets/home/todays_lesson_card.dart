@@ -2,7 +2,7 @@ import 'package:fluentta_ai/core/haptics/haptic_service.dart';
 import 'package:fluentta_ai/core/constants/app_assets.dart';
 import 'package:flutter/material.dart';
 import 'package:fluentta_ai/core/ads/ad_placement.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/constants/app_fonts.dart';
 import 'package:fluentta_ai/core/constants/app_sizes.dart';
 import 'package:fluentta_ai/core/l10n/locale_view_model.dart';
@@ -25,9 +25,9 @@ class HomeBannerAd extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: AdMobService.instance,
+      listenable: AdMostService.instance,
       builder: (context, _) {
-        if (!AdMobService.instance.shouldDisplay(placement)) {
+        if (!AdMostService.instance.shouldShowSlot(placement)) {
           return const SizedBox.shrink();
         }
 

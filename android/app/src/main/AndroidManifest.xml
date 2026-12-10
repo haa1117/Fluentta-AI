@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
@@ -6,9 +7,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Merged in by ad mediation AARs; the app never reads phone state. -->
+    <uses-permission
+        android:name="android.permission.READ_PHONE_STATE"
+        tools:node="remove"/>
     <application
         android:label="Fluenta AI"
-        android:name="${applicationName}"
+        android:name=".FluentaApplication"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -67,12 +72,19 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Read by AdMost's AdMob/AdX adapter; the app crashes without it. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-6089058405886012~9881099688"/>
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="fluenta_push"/>
+        <!-- AdMost (AMR) campaign attribution. -->
+        <receiver android:name="admost.sdk.base.InstallReferrerReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.vending.INSTALL_REFERRER"/>
+            </intent-filter>
+        </receiver>
         <!-- Required for scheduled local notifications to fire -->
         <receiver
             android:exported="false"

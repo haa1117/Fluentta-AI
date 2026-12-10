@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/ads/ad_preload_types.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
 import 'package:fluentta_ai/core/analytics/analytics_service.dart';
@@ -62,6 +63,10 @@ class _AppNavigatorState extends State<AppNavigator> {
     _currentFlow = widget.authRepository.shouldLaunchDirectToPasswordReset
         ? AppFlow.passwordReset
         : AppFlow.splash;
+    // Which ad preload plan this launch follows (first run or returning).
+    final firstFlow = _resolvePostSplashFlow();
+    AdPreloadSignals.freshInstall.value =
+        firstFlow == AppFlow.onboarding || firstFlow == AppFlow.language;
     widget.authRepository.passwordResetSignal.addListener(_onPasswordResetSignal);
     widget.authRepository.passwordResetCompleteSignal
         .addListener(_onPasswordResetComplete);
@@ -207,6 +212,14 @@ class _AppNavigatorState extends State<AppNavigator> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Ad preload timing follows the user's journey.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_currentFlow == AppFlow.language) {
+        AdPreloadSignals.onboardingLate.value = true;
+      } else if (_currentFlow == AppFlow.home) {
+        AdPreloadSignals.homeReached.value = true;
+      }
+    });
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(

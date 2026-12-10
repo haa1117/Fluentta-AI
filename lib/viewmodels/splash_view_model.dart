@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fluentta_ai/core/ads/ad_placement.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/ad_preload_types.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
 import 'package:fluentta_ai/data/repositories/auth_repository.dart';
 
@@ -14,7 +15,7 @@ class SplashViewModel extends ChangeNotifier {
   static const _minSplash = Duration(milliseconds: 800);
   // Don't let a slow network hold the app hostage — proceed with local state.
   static const _syncTimeout = Duration(milliseconds: 2500);
-  static const _interstitialPreloadTimeout = AdMobService.adLoadTimeout;
+  static const _interstitialPreloadTimeout = AdMostService.adLoadTimeout;
   static const _interstitialShowTimeout = Duration(seconds: 4);
 
   bool _isNavigating = false;
@@ -32,7 +33,7 @@ class SplashViewModel extends ChangeNotifier {
       const placement = AdPlacement.splashInterstitial;
 
       if (!offline) {
-        AdMobService.instance.preloadInterstitial(placement);
+        AdMostService.instance.preloadInterstitial(placement);
       }
 
       final results = await Future.wait<dynamic>([
@@ -47,7 +48,7 @@ class SplashViewModel extends ChangeNotifier {
         if (offline)
           Future<bool>.value(false)
         else
-          AdMobService.instance.waitForInterstitial(
+          AdMostService.instance.waitForInterstitial(
             placement,
             timeout: _interstitialPreloadTimeout,
           ),
@@ -55,7 +56,7 @@ class SplashViewModel extends ChangeNotifier {
 
       final interstitialReady = results[2] as bool;
       if (interstitialReady && NetworkStatus.lastKnownOnline) {
-        await AdMobService.instance.showInterstitial(placement).timeout(
+        await AdMostService.instance.showInterstitial(placement).timeout(
               _interstitialShowTimeout,
               onTimeout: () => false,
             );
@@ -65,6 +66,8 @@ class SplashViewModel extends ChangeNotifier {
         debugPrint('Splash init continued with local state: $error\n$stack');
       }
     } finally {
+      // The startup ad is out of the way — preloading may begin.
+      AdPreloadSignals.startupAdReleased.value = true;
       onComplete();
     }
   }

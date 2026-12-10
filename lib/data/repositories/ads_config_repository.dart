@@ -29,6 +29,21 @@ class AdsConfigRepository {
     }
   }
 
+  /// The config saved on this device by an earlier launch, if any. Instant:
+  /// never touches the network.
+  Future<AdsRemoteConfig?> fetchSaved() async {
+    try {
+      final snapshot = await _firestore
+          .collection(_collection)
+          .doc(_documentId)
+          .get(const GetOptions(source: Source.cache));
+      if (!snapshot.exists) return null;
+      return _cached = AdsRemoteConfig.fromFirestore(snapshot.data());
+    } catch (_) {
+      return null; // nothing saved yet
+    }
+  }
+
   Stream<AdsRemoteConfig> watch() {
     return _firestore
         .collection(_collection)

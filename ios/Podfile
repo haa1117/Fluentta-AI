@@ -30,6 +30,17 @@ flutter_ios_podfile_setup
 target 'Runner' do
   use_frameworks!
 
+  # AdMost mediation adapters (AdMob/AdX, InMobi, Liftoff, Pangle, Unity Ads).
+  # The AMRSDK core comes in via packages/admost_flutter_plugin's podspec.
+  pod 'AMRAdapterAdmob'
+  pod 'AMRAdapterInmobi'
+  # The published 7.7.1.0 podspec refers to a Git tag that no longer exists.
+  pod 'AMRAdapterLiftoff', '7.7.0'
+  pod 'AMRAdapterPangle'
+  pod 'AMRAdapterUnity'
+  # Google UMP consent form (AppDelegate).
+  pod 'GoogleUserMessagingPlatform', '~> 3.0'
+
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   target 'RunnerTests' do
     inherit! :search_paths

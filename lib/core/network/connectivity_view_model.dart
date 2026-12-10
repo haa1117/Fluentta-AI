@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
 import 'package:fluentta_ai/data/services/progress_sync_service.dart';
 
@@ -61,10 +61,10 @@ class ConnectivityViewModel extends ChangeNotifier {
     _isOnline = online;
     if (online) {
       _continueOffline = false;
-      AdMobService.instance.refreshAfterEntitlementsChange();
+      AdMostService.instance.refreshAfterEntitlementsChange();
       unawaited(_progressSyncService?.syncOnConnectivityRestored());
     } else {
-      AdMobService.instance.notifyListeners();
+      AdMostService.instance.notifyListeners();
     }
 
     if (kDebugMode && wasOnline != online) {

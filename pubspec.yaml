@@ -34,7 +34,8 @@ dependencies:
   flutter_timezone: ^4.1.0
   app_links: ^7.0.0
   confetti: ^0.8.0
-  google_mobile_ads: ^9.1.0
+  admost_flutter_plugin:
+    path: packages/admost_flutter_plugin
   http: ^1.5.0
   record: ^6.1.1
   path_provider: ^2.1.5

@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/constants/auth_deep_link_config.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
 import 'package:fluentta_ai/core/storage/local_storage.dart';
@@ -276,7 +276,7 @@ class AuthRepository {
   Future<void> _clearLocalSession() async {
     await _localStorage.clearUserSession();
     if (!kIsWeb) {
-      AdMobService.instance.refreshAfterEntitlementsChange();
+      AdMostService.instance.refreshAfterEntitlementsChange();
     }
   }
 

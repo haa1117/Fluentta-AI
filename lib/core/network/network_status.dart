@@ -5,7 +5,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 class NetworkStatus {
   NetworkStatus._();
 
-  /// Updated by [ConnectivityViewModel]. AdMob and other sync code can read
+  /// Updated by [ConnectivityViewModel]. AdMost and other sync code can read
   /// this without an extra plugin round-trip.
   static bool lastKnownOnline = true;
 

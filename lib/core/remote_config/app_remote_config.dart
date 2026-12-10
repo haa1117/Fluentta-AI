@@ -28,8 +28,9 @@ class AppRemoteConfig {
       await _rc.setDefaults(const {
         adsMasterEnabledKey: true,
       });
-      await _rc.fetchAndActivate();
+      // Defaults and the last activated values are readable from here on.
       _ready = true;
+      await _rc.fetchAndActivate();
     } catch (error) {
       if (kDebugMode) {
         debugPrint('AppRemoteConfig.initialize failed: $error');

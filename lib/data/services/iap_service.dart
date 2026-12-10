@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
 import 'package:fluentta_ai/core/analytics/analytics_service.dart';
@@ -414,7 +414,7 @@ class IapService {
         active: true,
         productId: productId,
       );
-      AdMobService.instance.refreshAfterEntitlementsChange();
+      AdMostService.instance.refreshAfterEntitlementsChange();
       _logPurchaseLifecycleEvent(
         productId,
         heartsEvent: AnalyticsEvents.heartPurchaseSuccess,

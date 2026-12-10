@@ -9,7 +9,7 @@ import 'package:fluentta_ai/app_navigator.dart';
 import 'package:fluentta_ai/core/haptics/haptic_route_observer.dart';
 import 'package:fluentta_ai/core/l10n/locale_view_model.dart';
 import 'package:fluentta_ai/core/navigation/password_reset_deep_link_handler.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/network/connectivity_view_model.dart';
 import 'package:fluentta_ai/core/remote_config/app_remote_config.dart';
 import 'package:fluentta_ai/core/storage/local_storage.dart';
@@ -141,9 +141,10 @@ void main() async {
 
   // Ads and notifications must never delay launch.
   if (!kIsWeb) {
+    AdMostService.instance.prepareSlots(localStorage: localStorage);
     unawaited(() async {
       await AppRemoteConfig.instance.initialize();
-      await AdMobService.instance.initialize(localStorage: localStorage);
+      await AdMostService.instance.initialize(localStorage: localStorage);
     }());
     unawaited(
       PushNotificationService.instance.initialize(

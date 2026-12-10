@@ -66,4 +66,22 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
+    // AdMost mediation (AMR) + networks: AdMob/AdX, InMobi, Liftoff, Pangle,
+    // Unity Ads. The `.a49` adapters require core SDK 3.3.0.
+    implementation("com.admost.sdk:amr:3.3.0")
+    implementation("com.google.android.gms:play-services-ads:24.2.0")
+    implementation("com.admost.sdk:admob-adapter:24.0.0.1.a49")
+    implementation("com.admost.sdk:inmobi-unified-adapter:11.3.0.a49")
+    implementation("com.admost.sdk:vungle-adapter:7.7.4.a49")
+    implementation("com.admost.sdk:tiktok-adapter:8.1.0.4.a49")
+    implementation("com.admost.sdk:unity-adapter:4.19.0.a49")
+
+    // Required by the AdMost adapters.
+    implementation("com.google.android.gms:play-services-base:18.6.0")
+    implementation("com.google.android.gms:play-services-ads-identifier:18.0.1")
+    implementation("com.android.installreferrer:installreferrer:2.2")
+
+    // Google UMP consent form (MainActivity).
+    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
 }

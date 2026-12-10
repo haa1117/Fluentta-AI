@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fluentta_ai/core/ads/ad_placement.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/constants/app_fonts.dart';
 import 'package:fluentta_ai/core/constants/app_sizes.dart';
 import 'package:fluentta_ai/core/theme/app_colors.dart';
@@ -12,9 +12,9 @@ class SetupBannerAd extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: AdMobService.instance,
+      listenable: AdMostService.instance,
       builder: (context, _) {
-        if (!AdMobService.instance.shouldDisplay(AdPlacement.setupBanner)) {
+        if (!AdMostService.instance.shouldShowSlot(AdPlacement.setupBanner)) {
           return const SizedBox.shrink();
         }
 
