@@ -56,7 +56,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Without key.properties (it is not in git) a release build is signed
+            // with the debug key: fine for testing, but Play rejects it.
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("android/key.properties not found: release build uses the debug key and can't be uploaded to Play.")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
