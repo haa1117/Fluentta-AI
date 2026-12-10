@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/data/models/ads_remote_config.dart';
 
 class AdsConfigRepository {
@@ -24,8 +25,24 @@ class AdsConfigRepository {
       _cached = AdsRemoteConfig.fromFirestore(snapshot.data());
       return _cached;
     } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'AdsConfigRepository.fetch');
       debugPrint('AdsConfigRepository.fetch failed: $error\n$stack');
       return _cached;
+    }
+  }
+
+  /// The config saved on this device by an earlier launch, if any. Instant:
+  /// never touches the network.
+  Future<AdsRemoteConfig?> fetchSaved() async {
+    try {
+      final snapshot = await _firestore
+          .collection(_collection)
+          .doc(_documentId)
+          .get(const GetOptions(source: Source.cache));
+      if (!snapshot.exists) return null;
+      return _cached = AdsRemoteConfig.fromFirestore(snapshot.data());
+    } catch (_) {
+      return null; // nothing saved yet
     }
   }
 

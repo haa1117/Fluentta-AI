@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/storage/local_storage.dart';
 import 'package:fluentta_ai/l10n/app_localizations.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -93,6 +94,8 @@ class LocalNotificationService {
     );
     const iosDetails = DarwinNotificationDetails(
       presentAlert: true,
+      presentBanner: true,
+      presentList: true,
       presentBadge: true,
       presentSound: true,
     );
@@ -111,7 +114,8 @@ class LocalNotificationService {
       final timeZoneName = (await FlutterTimezone.getLocalTimezone()).trim();
       tz.setLocalLocation(tz.getLocation(timeZoneName));
       return;
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'LocalNotificationService timezone lookup');
       debugPrint('LocalNotificationService timezone lookup failed: $e');
     }
 
@@ -128,7 +132,8 @@ class LocalNotificationService {
       try {
         tz.setLocalLocation(tz.getLocation(etcName));
         return;
-      } catch (e) {
+      } catch (e, stack) {
+        CrashReporter.reportHandled(e, stack, 'LocalNotificationService offset timezone');
         debugPrint('LocalNotificationService offset timezone failed: $e');
       }
     }
@@ -153,7 +158,7 @@ class LocalNotificationService {
     return true;
   }
 
-  Future<bool> requestPermissions() async {
+  Future<bool> requestPermissions({bool requestExactAlarm = false}) async {
     await initialize();
 
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -161,9 +166,32 @@ class LocalNotificationService {
           AndroidFlutterLocalNotificationsPlugin>();
       if (android == null) return false;
 
-      final notificationsGranted =
-          await android.requestNotificationsPermission();
-      return notificationsGranted ?? false;
+      final bool notificationsGranted;
+      try {
+        notificationsGranted =
+            await android.requestNotificationsPermission() ?? false;
+      } catch (e, stack) {
+        CrashReporter.reportHandled(e, stack, 'LocalNotificationService permission request');
+        debugPrint('LocalNotificationService permission request failed: $e');
+        return await hasNotificationPermission();
+      }
+      if (!notificationsGranted) return false;
+
+      if (requestExactAlarm) {
+        final canScheduleExact =
+            await android.canScheduleExactNotifications() ?? false;
+        if (!canScheduleExact) {
+          try {
+            await android.requestExactAlarmsPermission();
+          } catch (e, stack) {
+            CrashReporter.reportHandled(e, stack, 'LocalNotificationService exact-alarm request');
+            debugPrint(
+              'LocalNotificationService exact-alarm request failed: $e',
+            );
+          }
+        }
+      }
+      return true;
     }
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -171,12 +199,18 @@ class LocalNotificationService {
           IOSFlutterLocalNotificationsPlugin>();
       if (ios == null) return false;
 
-      final granted = await ios.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      return granted ?? false;
+      try {
+        final granted = await ios.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        return granted ?? false;
+      } catch (e, stack) {
+        CrashReporter.reportHandled(e, stack, 'LocalNotificationService permission request');
+        debugPrint('LocalNotificationService permission request failed: $e');
+        return await hasNotificationPermission();
+      }
     }
 
     return true;
@@ -186,13 +220,23 @@ class LocalNotificationService {
     required LocalStorage storage,
     required AppLocalizations l10n,
   }) async {
-    if (!storage.hasShownNotificationPrompt) return;
+    // Defaults read as "on" before the learner has chosen anything. Don't
+    // raise the system prompt until the home dialog or the settings screen
+    // has recorded a choice.
+    if (!storage.hasShownNotificationPrompt &&
+        !storage.hasNotificationsPreference) {
+      return;
+    }
     if (!storage.notificationsEnabled || !storage.dailyReminderEnabled) {
       await cancelDailyReminder();
       return;
     }
 
-    final granted = await requestPermissions();
+    final askExactAlarm = !storage.hasPromptedExactAlarm;
+    final granted = await requestPermissions(requestExactAlarm: askExactAlarm);
+    if (granted && askExactAlarm) {
+      await storage.setExactAlarmPrompted();
+    }
     if (!granted) {
       if (kDebugMode) {
         debugPrint('LocalNotificationService: notification permission denied');
@@ -281,6 +325,8 @@ class LocalNotificationService {
     );
     const iosDetails = DarwinNotificationDetails(
       presentAlert: true,
+      presentBanner: true,
+      presentList: true,
       presentBadge: true,
       presentSound: true,
     );
@@ -303,7 +349,8 @@ class LocalNotificationService {
 
     try {
       await schedule(scheduleMode);
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'LocalNotificationService schedule');
       debugPrint('LocalNotificationService schedule failed ($scheduleMode): $e');
       if (scheduleMode == AndroidScheduleMode.exactAllowWhileIdle) {
         await schedule(AndroidScheduleMode.inexactAllowWhileIdle);

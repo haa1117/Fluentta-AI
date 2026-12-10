@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
 import 'package:flutter/foundation.dart';
 
@@ -32,7 +33,8 @@ class RoleplayContentSyncRepository {
       final data = snapshot.data();
       if (data == null || data['lessons'] == null) return null;
       return Map<String, dynamic>.from(data);
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'RoleplayContentSyncRepository.fetchPath');
       if (kDebugMode) {
         debugPrint('RoleplayContentSyncRepository.fetchPath failed: $e');
       }

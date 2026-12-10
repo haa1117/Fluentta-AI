@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/analytics/analytics_user_properties.dart';
 import 'package:fluentta_ai/core/l10n/locale_view_model.dart';
 import 'package:fluentta_ai/core/storage/local_storage.dart';
@@ -29,7 +30,8 @@ class AuthViewModel extends ChangeNotifier {
         );
         try {
           await _hydrateRemoteProfile(user.uid);
-        } catch (error) {
+        } catch (error, stack) {
+          CrashReporter.reportHandled(error, stack, 'Auth profile hydrate');
           debugPrint('Auth profile hydrate skipped: $error');
         }
       } else {
@@ -102,7 +104,8 @@ class AuthViewModel extends ChangeNotifier {
     if (uid == null) return;
     try {
       await _hydrateRemoteProfile(uid);
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'Auth profile load');
       debugPrint('Auth profile load skipped: $error');
     }
     notifyListeners();

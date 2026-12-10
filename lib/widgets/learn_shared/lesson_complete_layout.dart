@@ -3,7 +3,7 @@ import 'package:confetti/confetti.dart';
 import 'package:fluentta_ai/core/analytics/lesson_completion_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:fluentta_ai/core/ads/ad_placement.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/constants/app_assets.dart';
 import 'package:fluentta_ai/core/constants/app_fonts.dart';
 import 'package:fluentta_ai/core/constants/app_sizes.dart';
@@ -120,7 +120,7 @@ class _LessonCompleteLayoutState extends State<LessonCompleteLayout> {
       widget.completionAnalytics?.logClosed();
     }
     if (widget.interstitialOnExit) {
-      await AdMobService.instance.maybeShowLessonInterstitial();
+      await AdMostService.instance.maybeShowLessonInterstitial();
     }
     if (!mounted) {
       action();
@@ -138,7 +138,7 @@ class _LessonCompleteLayoutState extends State<LessonCompleteLayout> {
 
     setState(() => _boostLoading = true);
 
-    final rewarded = await AdMobService.instance.showRewarded(
+    final rewarded = await AdMostService.instance.showRewarded(
       AdPlacement.rewardedXpBoost,
       onReward: () {},
     );
@@ -189,7 +189,7 @@ class _LessonCompleteLayoutState extends State<LessonCompleteLayout> {
   bool get _showBoostCard {
     if (!_grantsBoost || !_boostChecked) return false;
     if (_isPremium) return false; // auto-applied, no ad
-    if (!AdMobService.instance.shouldDisplay(
+    if (!AdMostService.instance.shouldDisplay(
       AdPlacement.rewardedXpBoost,
       requireOnline: false,
     )) {

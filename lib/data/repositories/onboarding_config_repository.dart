@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/data/models/onboarding_remote_config.dart';
 
 class OnboardingConfigRepository {
@@ -24,6 +25,7 @@ class OnboardingConfigRepository {
       _cached = OnboardingRemoteConfig.fromFirestore(snapshot.data());
       return _cached;
     } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'OnboardingConfigRepository.fetch');
       debugPrint('OnboardingConfigRepository.fetch failed: $error\n$stack');
       return _cached;
     }

@@ -1,4 +1,5 @@
 import 'package:fluentta_ai/core/ads/ad_placement.dart';
+import 'package:fluentta_ai/core/ads/ad_preload_types.dart';
 
 class AdPlacementSettings {
   const AdPlacementSettings({
@@ -39,11 +40,28 @@ class AdsRemoteConfig {
     required this.masterEnabled,
     required this.hideForPremiumUsers,
     required this.placements,
+    this.interstitialPreloading = true,
+    this.bannerPreloading = true,
+    this.oldNativePreloading = true,
+    this.rewardedPreloading = true,
+    this.preloadStartGap = const Duration(milliseconds: 800),
+    this.onboardingReleaseSlide =
+        AdPreloadSignals.defaultOnboardingReleaseSlide,
   });
 
   final bool masterEnabled;
   final bool hideForPremiumUsers;
   final Map<AdPlacement, AdPlacementSettings> placements;
+
+  /// Optional preloading switches; a missing field means on.
+  final bool interstitialPreloading;
+  final bool bannerPreloading;
+  final bool oldNativePreloading;
+  final bool rewardedPreloading;
+
+  /// `preloadStartGapMs` (300..5000) and `onboardingReleaseSlide` (0..2).
+  final Duration preloadStartGap;
+  final int onboardingReleaseSlide;
 
   static AdsRemoteConfig defaults() {
     return AdsRemoteConfig(
@@ -53,7 +71,7 @@ class AdsRemoteConfig {
         for (final placement in AdPlacement.values)
           placement: AdPlacementSettings(
             enabled: placement == AdPlacement.onboardingNative ||
-                placement == AdPlacement.splashInterstitial ||
+                placement == AdPlacement.appOpenStartup ||
                 placement == AdPlacement.lessonInterstitial ||
                 placement == AdPlacement.exitInterstitial ||
                 placement == AdPlacement.rewardedXpBoost ||
@@ -99,6 +117,20 @@ class AdsRemoteConfig {
           ? (data['hideForPremiumUsers'] as bool? ?? true)
           : defaults.hideForPremiumUsers,
       placements: placements,
+      interstitialPreloading: data['interstitialPreloading'] != false,
+      bannerPreloading: data['bannerPreloading'] != false,
+      oldNativePreloading: data['oldNativePreloading'] != false,
+      rewardedPreloading: data['rewardedPreloading'] != false,
+      preloadStartGap: switch (data['preloadStartGapMs']) {
+        final num ms when ms.isFinite => Duration(
+            milliseconds: ms.round().clamp(300, 5000),
+          ),
+        _ => defaults.preloadStartGap,
+      },
+      onboardingReleaseSlide: switch (data['onboardingReleaseSlide']) {
+        final num slide when slide.isFinite => slide.round().clamp(0, 2),
+        _ => defaults.onboardingReleaseSlide,
+      },
     );
   }
 

@@ -5,11 +5,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/app_navigator.dart';
 import 'package:fluentta_ai/core/haptics/haptic_route_observer.dart';
 import 'package:fluentta_ai/core/l10n/locale_view_model.dart';
 import 'package:fluentta_ai/core/navigation/password_reset_deep_link_handler.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/network/connectivity_view_model.dart';
 import 'package:fluentta_ai/core/remote_config/app_remote_config.dart';
 import 'package:fluentta_ai/core/storage/local_storage.dart';
@@ -59,6 +60,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  CrashReporter.install();
   if (!kIsWeb) {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
@@ -141,9 +143,10 @@ void main() async {
 
   // Ads and notifications must never delay launch.
   if (!kIsWeb) {
+    AdMostService.instance.prepareSlots(localStorage: localStorage);
     unawaited(() async {
       await AppRemoteConfig.instance.initialize();
-      await AdMobService.instance.initialize(localStorage: localStorage);
+      await AdMostService.instance.initialize(localStorage: localStorage);
     }());
     unawaited(
       PushNotificationService.instance.initialize(
@@ -189,7 +192,8 @@ Future<void> _warmUpInBackground({
     // syncCurrentUser() is driven by SplashViewModel (it gates first-screen
     // resolution); here we only pull remote progress and merge it in.
     await progressSyncService.pullAndMerge();
-  } catch (error) {
+  } catch (error, stack) {
+    CrashReporter.reportHandled(error, stack, 'Background warm-up');
     if (kDebugMode) {
       debugPrint('Background warm-up failed: $error');
     }
@@ -208,7 +212,8 @@ Future<bool> _handleLaunchPasswordResetLink(
     }
 
     return PasswordResetDeepLinkHandler.handleUri(initialUri, authRepository);
-  } catch (error) {
+  } catch (error, stack) {
+    CrashReporter.reportHandled(error, stack, 'Launch password reset link');
     if (kDebugMode) {
       debugPrint('Launch password reset link failed: $error');
     }

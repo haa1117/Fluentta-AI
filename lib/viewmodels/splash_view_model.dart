@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:fluentta_ai/core/ads/ad_placement.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
+import 'package:fluentta_ai/core/ads/ad_preload_types.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
 import 'package:fluentta_ai/data/repositories/auth_repository.dart';
 
@@ -14,8 +15,6 @@ class SplashViewModel extends ChangeNotifier {
   static const _minSplash = Duration(milliseconds: 800);
   // Don't let a slow network hold the app hostage — proceed with local state.
   static const _syncTimeout = Duration(milliseconds: 2500);
-  static const _interstitialPreloadTimeout = AdMobService.adLoadTimeout;
-  static const _interstitialShowTimeout = Duration(seconds: 4);
 
   bool _isNavigating = false;
   bool get isNavigating => _isNavigating;
@@ -27,45 +26,44 @@ class SplashViewModel extends ChangeNotifier {
     if (_isNavigating) return;
     _isNavigating = true;
 
+    var left = false;
+    void leave() {
+      if (left) return;
+      left = true;
+      onComplete();
+    }
+
     try {
       final offline = !NetworkStatus.lastKnownOnline;
-      const placement = AdPlacement.splashInterstitial;
-
-      if (!offline) {
-        AdMobService.instance.preloadInterstitial(placement);
-      }
-
-      final results = await Future.wait<dynamic>([
+      final ready = Future.wait<void>([
         Future<void>.delayed(_minSplash),
-        if (offline)
-          Future<void>.value()
-        else
+        if (!offline)
           _authRepository.syncCurrentUser().timeout(
                 _syncTimeout,
                 onTimeout: () {},
               ),
-        if (offline)
-          Future<bool>.value(false)
-        else
-          AdMobService.instance.waitForInterstitial(
-            placement,
-            timeout: _interstitialPreloadTimeout,
-          ),
       ]);
 
-      final interstitialReady = results[2] as bool;
-      if (interstitialReady && NetworkStatus.lastKnownOnline) {
-        await AdMobService.instance.showInterstitial(placement).timeout(
-              _interstitialShowTimeout,
-              onTimeout: () => false,
-            );
+      if (!offline && AdMostService.instance.mayShowAppOpen) {
+        // The app moves on right before the ad covers the splash, so closing
+        // it lands on the real screen.
+        await AdMostService.instance
+            .showStartupAppOpen(
+              readyToShow: () => ready,
+              onBeforeShow: leave,
+            )
+            .timeout(AdMostService.startupBudget, onTimeout: () => false);
       }
+      await ready;
     } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'Splash init continued with local state');
       if (kDebugMode) {
         debugPrint('Splash init continued with local state: $error\n$stack');
       }
     } finally {
-      onComplete();
+      // The startup ad is out of the way — preloading may begin.
+      AdPreloadSignals.startupAdReleased.value = true;
+      leave();
     }
   }
 }

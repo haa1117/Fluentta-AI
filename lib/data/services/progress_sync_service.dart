@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/cefr/cefr_level.dart';
 import 'package:fluentta_ai/core/daily_goal/daily_goal_rewards.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
@@ -313,6 +314,7 @@ class ProgressSyncService {
       await _pushProgress(progress);
       await _pushDailyGoal();
     } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'Background lesson sync');
       if (kDebugMode) {
         debugPrint('Background lesson sync failed: $e\n$stack');
       }
@@ -556,6 +558,7 @@ class ProgressSyncService {
         );
       }
     } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'Firestore learning stats sync');
       _pendingStatsSync = true;
       if (kDebugMode) {
         debugPrint('Firestore learning stats sync failed: $e\n$stack');
@@ -664,6 +667,7 @@ class ProgressSyncService {
       await _userRepository.syncDailyGoalFromLocal(uid);
       _pendingDailyGoalSync = false;
     } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'Firestore daily goal sync');
       _pendingDailyGoalSync = true;
       if (kDebugMode) {
         debugPrint('Firestore daily goal sync failed: $e\n$stack');

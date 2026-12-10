@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+  package="com.admost.admost_flutter_plugin">
+    <uses-sdk tools:overrideLibrary="com.google.android.gms.ads.impl,com.google.android.gms.common,
+com.google.android.gms.base,com.google.android.gms.ads,com.google.android.gms.ads_base,com.google.android.gms.tasks
+" />
+</manifest>

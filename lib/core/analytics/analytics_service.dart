@@ -1,5 +1,6 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 
 /// Thin wrapper around [FirebaseAnalytics] (GA4). Centralizes event logging
 /// so call sites use typed constants (see [AnalyticsEvents]/[AnalyticsParams])
@@ -15,6 +16,7 @@ class AnalyticsService {
   /// screen actually becomes active (see catalogue rule #2) — not for
   /// loading overlays, expanded sections, or native SDK sheets.
   Future<void> logScreenView(String screenName) async {
+    CrashReporter.setScreen(screenName);
     try {
       await _analytics.logScreenView(
         screenName: screenName,
@@ -40,6 +42,7 @@ class AnalyticsService {
   }
 
   Future<void> setUserId(String? id) async {
+    CrashReporter.setUserId(id);
     try {
       await _analytics.setUserId(id: id);
     } catch (error) {

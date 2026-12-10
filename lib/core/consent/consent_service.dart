@@ -3,8 +3,9 @@ import 'dart:io';
 
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 
 /// Collects ad consent: Google UMP (GDPR / US state laws) first, then Apple's
 /// App Tracking Transparency prompt on iOS. Ads must not be requested until
@@ -14,11 +15,20 @@ class ConsentService extends ChangeNotifier {
 
   static final ConsentService instance = ConsentService._();
 
+  /// Google UMP, called natively (MainActivity.kt / AppDelegate.swift).
+  static const _channel = MethodChannel('fluenta/consent');
+
   Future<bool>? _gathering;
   bool _canRequestAds = false;
   bool _privacyOptionsRequired = false;
+  bool _gdprApplies = false;
+  bool _gdprConsented = false;
 
   bool get canRequestAds => _canRequestAds;
+
+  /// The TCF answers UMP stored, for the ad SDK's own consent flags.
+  bool get gdprApplies => _gdprApplies;
+  bool get gdprConsented => _gdprConsented;
 
   /// True when the user's region requires a "Privacy settings" entry point.
   bool get privacyOptionsRequired => _privacyOptionsRequired;
@@ -44,24 +54,13 @@ class ConsentService extends ChangeNotifier {
     return _canRequestAds;
   }
 
+  /// Refreshes consent info and shows the UMP form if the region needs it.
   Future<void> _runUmp() async {
-    final done = Completer<void>();
-
-    void finish([FormError? error]) {
-      if (error != null && kDebugMode) {
-        debugPrint('UMP: ${error.errorCode} ${error.message}');
-      }
-      if (!done.isCompleted) done.complete();
-    }
-
     try {
-      ConsentInformation.instance.requestConsentInfoUpdate(
-        ConsentRequestParameters(),
-        () => ConsentForm.loadAndShowConsentFormIfRequired(finish),
-        finish,
-      );
-      await done.future;
-    } catch (error) {
+      final error = await _channel.invokeMethod<String>('gatherConsent');
+      if (error != null && kDebugMode) debugPrint('UMP: $error');
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'UMP consent flow');
       if (kDebugMode) debugPrint('UMP consent flow failed: $error');
     }
   }
@@ -74,19 +73,23 @@ class ConsentService extends ChangeNotifier {
       // iOS only shows the alert once the app is fully active.
       await Future<void>.delayed(const Duration(milliseconds: 500));
       await AppTrackingTransparency.requestTrackingAuthorization();
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'ATT request');
       if (kDebugMode) debugPrint('ATT request failed: $error');
     }
   }
 
   Future<void> _refreshState() async {
     try {
-      _canRequestAds = await ConsentInformation.instance.canRequestAds();
-      final status =
-          await ConsentInformation.instance.getPrivacyOptionsRequirementStatus();
+      final state = await _channel.invokeMapMethod<String, Object?>('state');
+      _canRequestAds = state?['canRequestAds'] as bool? ?? false;
       _privacyOptionsRequired =
-          status == PrivacyOptionsRequirementStatus.required;
-    } catch (error) {
+          state?['privacyOptionsRequired'] as bool? ?? false;
+      _gdprApplies = state?['gdprApplies'] as bool? ?? false;
+      _gdprConsented =
+          (state?['purposeConsents'] as String? ?? '').startsWith('1');
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'UMP state refresh');
       if (kDebugMode) debugPrint('UMP state refresh failed: $error');
     }
     notifyListeners();
@@ -94,13 +97,10 @@ class ConsentService extends ChangeNotifier {
 
   /// Opens the UMP privacy options form (Profile → Privacy Settings).
   Future<void> showPrivacyOptions() async {
-    final done = Completer<void>();
     try {
-      await ConsentForm.showPrivacyOptionsForm((error) {
-        if (!done.isCompleted) done.complete();
-      });
-      await done.future;
-    } catch (error) {
+      await _channel.invokeMethod<void>('showPrivacyOptions');
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'Privacy options form');
       if (kDebugMode) debugPrint('Privacy options form failed: $error');
     }
     await _refreshState();

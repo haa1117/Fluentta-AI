@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fluentta_ai/core/ads/ad_placement.dart';
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
 import 'package:fluentta_ai/core/analytics/analytics_service.dart';
@@ -153,7 +153,7 @@ class HomeViewModel extends ChangeNotifier {
     }
 
     var earned = false;
-    final shown = await AdMobService.instance.showRewarded(
+    final shown = await AdMostService.instance.showRewarded(
       AdPlacement.rewardedHeartRefill,
       onReward: () => earned = true,
     );
@@ -180,7 +180,7 @@ class HomeViewModel extends ChangeNotifier {
     }
 
     var earned = false;
-    final shown = await AdMobService.instance.showRewarded(
+    final shown = await AdMostService.instance.showRewarded(
       AdPlacement.rewardedXpBoost,
       onReward: () => earned = true,
     );

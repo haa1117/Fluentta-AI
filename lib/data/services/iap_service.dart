@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:fluentta_ai/core/ads/admob_service.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
+import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
 import 'package:fluentta_ai/core/analytics/analytics_service.dart';
@@ -75,7 +76,8 @@ class IapService {
 
     _purchaseSubscription ??= _iap.purchaseStream.listen(
       _handlePurchaseUpdates,
-      onError: (_) {
+      onError: (Object error, StackTrace stack) {
+        CrashReporter.reportHandled(error, stack, 'IAP purchase stream');
         _completeActivePurchase(
           PurchaseFlowResult(
             success: false,
@@ -92,7 +94,8 @@ class IapService {
     if (!_isAvailable) return;
 
     _isLoadingProducts = true;
-    final response = await _iap.queryProductDetails(IapProductIds.allProductIds);
+    final response =
+        await _iap.queryProductDetails(IapProductIds.idsForCurrentStore);
     _products.clear();
     _trialOfferTokens.clear();
     for (final product in response.productDetails) {
@@ -413,7 +416,7 @@ class IapService {
         active: true,
         productId: productId,
       );
-      AdMobService.instance.refreshAfterEntitlementsChange();
+      AdMostService.instance.refreshAfterEntitlementsChange();
       _logPurchaseLifecycleEvent(
         productId,
         heartsEvent: AnalyticsEvents.heartPurchaseSuccess,

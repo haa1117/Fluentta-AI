@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/storage/local_storage.dart';
 import 'package:fluentta_ai/data/models/user_model.dart';
 
@@ -88,7 +89,8 @@ class UserRepository {
         debugPrint('Firestore: user saved → users/${user.uid}');
         debugPrint('Firestore data: ${saved.data()}');
       }
-    } on FirebaseException catch (e) {
+    } on FirebaseException catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'Firestore save');
       if (kDebugMode) {
         debugPrint('Firestore save failed: ${e.code} → ${e.message}');
       }

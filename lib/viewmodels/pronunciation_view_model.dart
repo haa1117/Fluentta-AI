@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
 import 'package:fluentta_ai/core/analytics/analytics_service.dart';
@@ -232,7 +233,8 @@ class PronunciationViewModel extends ChangeNotifier {
         },
       );
       return true;
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'AudioRecorder start');
       if (kDebugMode) {
         debugPrint('AudioRecorder start failed: $e');
       }
@@ -332,7 +334,8 @@ class PronunciationViewModel extends ChangeNotifier {
           _pendingFilename = isWav ? 'speech.wav' : 'speech.m4a';
         }
       }
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'AudioRecorder stop');
       if (kDebugMode) {
         debugPrint('AudioRecorder stop failed: $e');
       }
@@ -371,7 +374,8 @@ class PronunciationViewModel extends ChangeNotifier {
           feedbackLanguage: feedbackLanguage,
         );
         return await _finishAssessment(result, checkStartedAt);
-      } catch (e) {
+      } catch (e, stack) {
+        CrashReporter.reportHandled(e, stack, 'Pronunciation backend');
         backendError = e;
         if (kDebugMode) {
           debugPrint('Pronunciation backend failed: $e');

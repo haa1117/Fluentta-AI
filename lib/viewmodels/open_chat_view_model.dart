@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
 import 'package:fluentta_ai/core/analytics/analytics_service.dart';
@@ -345,7 +346,8 @@ class OpenChatViewModel extends ChangeNotifier {
         );
         started = true;
       }
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'chat recorder start');
       if (kDebugMode) debugPrint('chat recorder start failed: $e');
       _recordPath = null;
     }
@@ -510,7 +512,8 @@ class OpenChatViewModel extends ChangeNotifier {
         filename: 'speech.m4a',
       );
       return result.trim();
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'chat transcription');
       if (kDebugMode) debugPrint('chat transcription failed: $e');
       return '';
     } finally {
@@ -662,7 +665,8 @@ class OpenChatViewModel extends ChangeNotifier {
         await _progressSyncService.recordCorrections(1);
       }
       _sessionStartedAt ??= DateTime.now();
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'AI chat reply');
       if (charged) {
         await _homeViewModel.addHearts(1);
         charged = false;
