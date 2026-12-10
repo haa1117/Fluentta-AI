@@ -1,3 +1,4 @@
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/haptics/haptic_service.dart';
 import 'package:flutter/material.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
@@ -99,7 +100,8 @@ class _ReminderTimeScreenState extends State<ReminderTimeScreen> {
     );
     try {
       await context.read<ProfileViewModel>().setReminderTime(time);
-    } catch (_) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'Reminder time save');
       if (mounted) setState(() => _saving = false);
       return;
     }

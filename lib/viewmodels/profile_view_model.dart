@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/cefr/cefr_level.dart';
 import 'package:fluentta_ai/core/cefr/cefr_level_progress.dart';
 import 'package:fluentta_ai/core/entitlements/user_entitlements.dart';
@@ -246,7 +247,8 @@ class ProfileViewModel extends ChangeNotifier {
       }
 
       await _notificationService.cancelDailyReminder();
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'ProfileViewModel reminder schedule');
       debugPrint('ProfileViewModel reminder schedule failed: $e');
     }
   }

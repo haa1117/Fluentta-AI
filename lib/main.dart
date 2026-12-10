@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/app_navigator.dart';
 import 'package:fluentta_ai/core/haptics/haptic_route_observer.dart';
 import 'package:fluentta_ai/core/l10n/locale_view_model.dart';
@@ -59,6 +60,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  CrashReporter.install();
   if (!kIsWeb) {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
@@ -190,7 +192,8 @@ Future<void> _warmUpInBackground({
     // syncCurrentUser() is driven by SplashViewModel (it gates first-screen
     // resolution); here we only pull remote progress and merge it in.
     await progressSyncService.pullAndMerge();
-  } catch (error) {
+  } catch (error, stack) {
+    CrashReporter.reportHandled(error, stack, 'Background warm-up');
     if (kDebugMode) {
       debugPrint('Background warm-up failed: $error');
     }
@@ -209,7 +212,8 @@ Future<bool> _handleLaunchPasswordResetLink(
     }
 
     return PasswordResetDeepLinkHandler.handleUri(initialUri, authRepository);
-  } catch (error) {
+  } catch (error, stack) {
+    CrashReporter.reportHandled(error, stack, 'Launch password reset link');
     if (kDebugMode) {
       debugPrint('Launch password reset link failed: $error');
     }

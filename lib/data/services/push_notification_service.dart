@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/data/repositories/user_repository.dart';
 import 'package:fluentta_ai/data/services/local_notification_service.dart';
 import 'package:fluentta_ai/firebase_options.dart';
@@ -110,7 +111,8 @@ class PushNotificationService {
       if (token != null) {
         await _saveToken(token);
       }
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'PushNotificationService.request');
       if (kDebugMode) {
         debugPrint('PushNotificationService.request failed: $error');
       }

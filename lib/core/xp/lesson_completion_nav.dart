@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/l10n/locale_view_model.dart';
 import 'package:fluentta_ai/core/utils/snackbar_helper.dart';
 import 'package:fluentta_ai/data/services/progress_sync_service.dart';
@@ -28,6 +29,7 @@ Future<void> completeLessonAndNavigate({
       ),
     );
   } catch (error, stack) {
+    CrashReporter.reportHandled(error, stack, 'Lesson completion');
     if (kDebugMode) {
       debugPrint('Lesson completion failed: $error\n$stack');
     }

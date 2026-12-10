@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:admost_flutter_plugin/admost.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/ads/ad_connectivity_service.dart';
 import 'package:fluentta_ai/core/ads/ad_network_status.dart';
 import 'package:fluentta_ai/core/ads/ad_placement.dart';
@@ -251,6 +252,7 @@ class AdMostService extends ChangeNotifier {
       }
       return ok;
     } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'AdMostService: init');
       debugPrint('AdMostService: init failed: $error\n$stack');
       return false;
     }

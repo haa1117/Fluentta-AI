@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/storage/local_storage.dart';
 import 'package:fluentta_ai/l10n/app_localizations.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -113,7 +114,8 @@ class LocalNotificationService {
       final timeZoneName = (await FlutterTimezone.getLocalTimezone()).trim();
       tz.setLocalLocation(tz.getLocation(timeZoneName));
       return;
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'LocalNotificationService timezone lookup');
       debugPrint('LocalNotificationService timezone lookup failed: $e');
     }
 
@@ -130,7 +132,8 @@ class LocalNotificationService {
       try {
         tz.setLocalLocation(tz.getLocation(etcName));
         return;
-      } catch (e) {
+      } catch (e, stack) {
+        CrashReporter.reportHandled(e, stack, 'LocalNotificationService offset timezone');
         debugPrint('LocalNotificationService offset timezone failed: $e');
       }
     }
@@ -167,7 +170,8 @@ class LocalNotificationService {
       try {
         notificationsGranted =
             await android.requestNotificationsPermission() ?? false;
-      } catch (e) {
+      } catch (e, stack) {
+        CrashReporter.reportHandled(e, stack, 'LocalNotificationService permission request');
         debugPrint('LocalNotificationService permission request failed: $e');
         return await hasNotificationPermission();
       }
@@ -179,7 +183,8 @@ class LocalNotificationService {
         if (!canScheduleExact) {
           try {
             await android.requestExactAlarmsPermission();
-          } catch (e) {
+          } catch (e, stack) {
+            CrashReporter.reportHandled(e, stack, 'LocalNotificationService exact-alarm request');
             debugPrint(
               'LocalNotificationService exact-alarm request failed: $e',
             );
@@ -201,7 +206,8 @@ class LocalNotificationService {
           sound: true,
         );
         return granted ?? false;
-      } catch (e) {
+      } catch (e, stack) {
+        CrashReporter.reportHandled(e, stack, 'LocalNotificationService permission request');
         debugPrint('LocalNotificationService permission request failed: $e');
         return await hasNotificationPermission();
       }
@@ -343,7 +349,8 @@ class LocalNotificationService {
 
     try {
       await schedule(scheduleMode);
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'LocalNotificationService schedule');
       debugPrint('LocalNotificationService schedule failed ($scheduleMode): $e');
       if (scheduleMode == AndroidScheduleMode.exactAllowWhileIdle) {
         await schedule(AndroidScheduleMode.inexactAllowWhileIdle);

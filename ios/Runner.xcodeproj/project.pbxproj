@@ -203,6 +203,7 @@
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				FA49063B922FA2861F4207FD /* [CP] Embed Pods Frameworks */,
 				B15BCBC47B078022E1488E9B /* [CP] Copy Pods Resources */,
+				C7A5E1F02D4B6A9000F1C2A7 /* Upload Crashlytics Symbols */,
 			);
 			buildRules = (
 			);
@@ -382,6 +383,26 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		C7A5E1F02D4B6A9000F1C2A7 /* Upload Crashlytics Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(SRCROOT)/Runner/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Upload Crashlytics Symbols";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Debug builds send no reports, so only release builds need their symbols.\nif [ \"${DEBUG_INFORMATION_FORMAT}\" = \"dwarf-with-dsym\" ]; then\n  if [ -x \"${PODS_ROOT}/FirebaseCrashlytics/run\" ]; then\n    \"${PODS_ROOT}/FirebaseCrashlytics/run\" -gsp \"${SRCROOT}/Runner/GoogleService-Info.plist\" || echo \"warning: Crashlytics dSYM upload failed.\"\n  else\n    echo \"warning: Crashlytics upload script not found; dSYMs were not uploaded.\"\n  fi\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

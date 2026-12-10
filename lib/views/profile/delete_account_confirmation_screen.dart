@@ -1,3 +1,4 @@
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/haptics/haptic_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +79,8 @@ class _DeleteAccountConfirmationScreenState
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(builder: (_) => const AccountDeletedScreen()),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'Account deletion');
       AnalyticsService.instance.log(AnalyticsEvents.deleteAccountFailed, {
         AnalyticsParams.errorType: 'authentication',
         AnalyticsParams.errorCode:

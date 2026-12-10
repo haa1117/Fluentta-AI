@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/ads/ad_preload_types.dart';
 import 'package:fluentta_ai/core/ads/ad_network_status.dart';
 import 'package:fluentta_ai/core/ads/ad_request_throttle.dart';
@@ -594,7 +595,8 @@ class AdPreloadCoordinator with WidgetsBindingObserver {
   Future<void> _runGuarded(_Lane lane) async {
     try {
       await _run(lane);
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'Ad preload lane');
       _log('${lane.format.logName} lane error: $e');
       _arm(lane, busyRecheck);
     }

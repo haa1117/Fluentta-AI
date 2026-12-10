@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 
 class TextToSpeechService {
   TextToSpeechService() : _tts = FlutterTts();
@@ -56,7 +57,8 @@ class TextToSpeechService {
         onComplete?.call();
       }
       return generation == _speakGeneration;
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'TextToSpeechService.speak');
       if (kDebugMode) {
         debugPrint('TextToSpeechService.speak failed: $e');
       }

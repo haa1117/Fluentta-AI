@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/ads/ad_preload_types.dart';
 import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
@@ -55,6 +56,7 @@ class SplashViewModel extends ChangeNotifier {
       }
       await ready;
     } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'Splash init continued with local state');
       if (kDebugMode) {
         debugPrint('Splash init continued with local state: $error\n$stack');
       }

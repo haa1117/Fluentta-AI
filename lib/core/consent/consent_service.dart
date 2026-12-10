@@ -5,6 +5,7 @@ import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 
 /// Collects ad consent: Google UMP (GDPR / US state laws) first, then Apple's
 /// App Tracking Transparency prompt on iOS. Ads must not be requested until
@@ -58,7 +59,8 @@ class ConsentService extends ChangeNotifier {
     try {
       final error = await _channel.invokeMethod<String>('gatherConsent');
       if (error != null && kDebugMode) debugPrint('UMP: $error');
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'UMP consent flow');
       if (kDebugMode) debugPrint('UMP consent flow failed: $error');
     }
   }
@@ -71,7 +73,8 @@ class ConsentService extends ChangeNotifier {
       // iOS only shows the alert once the app is fully active.
       await Future<void>.delayed(const Duration(milliseconds: 500));
       await AppTrackingTransparency.requestTrackingAuthorization();
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'ATT request');
       if (kDebugMode) debugPrint('ATT request failed: $error');
     }
   }
@@ -85,7 +88,8 @@ class ConsentService extends ChangeNotifier {
       _gdprApplies = state?['gdprApplies'] as bool? ?? false;
       _gdprConsented =
           (state?['purposeConsents'] as String? ?? '').startsWith('1');
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'UMP state refresh');
       if (kDebugMode) debugPrint('UMP state refresh failed: $error');
     }
     notifyListeners();
@@ -95,7 +99,8 @@ class ConsentService extends ChangeNotifier {
   Future<void> showPrivacyOptions() async {
     try {
       await _channel.invokeMethod<void>('showPrivacyOptions');
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'Privacy options form');
       if (kDebugMode) debugPrint('Privacy options form failed: $error');
     }
     await _refreshState();

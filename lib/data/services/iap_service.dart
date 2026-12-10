@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/analytics/analytics_events.dart';
 import 'package:fluentta_ai/core/analytics/analytics_params.dart';
@@ -75,7 +76,8 @@ class IapService {
 
     _purchaseSubscription ??= _iap.purchaseStream.listen(
       _handlePurchaseUpdates,
-      onError: (_) {
+      onError: (Object error, StackTrace stack) {
+        CrashReporter.reportHandled(error, stack, 'IAP purchase stream');
         _completeActivePurchase(
           PurchaseFlowResult(
             success: false,

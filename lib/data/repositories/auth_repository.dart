@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/ads/admost_service.dart';
 import 'package:fluentta_ai/core/constants/auth_deep_link_config.dart';
 import 'package:fluentta_ai/core/network/network_status.dart';
@@ -331,7 +332,8 @@ class AuthRepository {
         user: user,
         authProvider: _resolveAuthProvider(user),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'syncCurrentUser');
       if (kDebugMode) {
         debugPrint('syncCurrentUser skipped: $error');
       }

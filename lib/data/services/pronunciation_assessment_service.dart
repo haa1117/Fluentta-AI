@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/data/models/pronunciation_phrase_model.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -74,7 +75,8 @@ class PronunciationAssessmentService {
         finalTimeout: const Duration(milliseconds: 1500),
       );
       return _initialized && _speech.isAvailable;
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'SpeechToText initialize');
       if (kDebugMode) {
         debugPrint('SpeechToText initialize failed: $e');
       }
@@ -219,13 +221,15 @@ class PronunciationAssessmentService {
       await Future<void>.delayed(const Duration(milliseconds: 250));
       _isListening = _speech.isListening || _sessionActive;
       return _isListening;
-    } on ListenFailedException catch (e) {
+    } on ListenFailedException catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'SpeechToText listen');
       if (kDebugMode) {
         debugPrint('SpeechToText listen failed: ${e.message}');
       }
       _isListening = false;
       return false;
-    } catch (e) {
+    } catch (e, stack) {
+      CrashReporter.reportHandled(e, stack, 'SpeechToText listen');
       if (kDebugMode) {
         debugPrint('SpeechToText listen failed: $e');
       }

@@ -1,6 +1,7 @@
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 import 'package:fluentta_ai/core/navigation/root_navigator_key.dart';
 import 'package:fluentta_ai/core/utils/password_reset_link_parser.dart';
 import 'package:fluentta_ai/data/repositories/auth_repository.dart';
@@ -45,7 +46,8 @@ class PasswordResetDeepLinkHandler {
       }
 
       return handleUri(uri, authRepository);
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'tryConsumeLatestLink');
       if (kDebugMode) {
         debugPrint('tryConsumeLatestLink failed: $error');
       }

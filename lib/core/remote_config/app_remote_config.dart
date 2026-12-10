@@ -1,5 +1,6 @@
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fluentta_ai/core/crash/crash_reporter.dart';
 
 /// Firebase Remote Config. Screens that read these keys can be added later;
 /// fetch runs at launch so values are ready when those screens land.
@@ -31,7 +32,8 @@ class AppRemoteConfig {
       // Defaults and the last activated values are readable from here on.
       _ready = true;
       await _rc.fetchAndActivate();
-    } catch (error) {
+    } catch (error, stack) {
+      CrashReporter.reportHandled(error, stack, 'AppRemoteConfig.initialize');
       if (kDebugMode) {
         debugPrint('AppRemoteConfig.initialize failed: $error');
       }
